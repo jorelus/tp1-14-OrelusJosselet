@@ -12,6 +12,7 @@ import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.List;
 
+
 /**
  * Backing bean pour la page JSF index.xhtml.
  * Portée view pour conserver l'état de la conversation qui dure pendant plusieurs requêtes HTTP.
@@ -20,7 +21,9 @@ import java.util.List;
 @Named
 @ViewScoped
 public class Bb implements Serializable {
-
+    private boolean debug;
+    private String texteRequeteJson;
+    private String texteReponseJson;
     /**
      * Rôle "système" que l'on attribuera plus tard à un LLM.
      * Possible d'écrire un nouveau rôle dans la liste déroulante.
@@ -125,26 +128,40 @@ public String getQuestion() {
 
     public String envoyer() {
         if (question == null || question.isBlank()) {
-            // Erreur ! Le formulaire va être réaffiché en réponse à la requête POST, avec un message d'erreur.
             FacesMessage message = new FacesMessage(FacesMessage.SEVERITY_ERROR,
                     "Texte question vide", "Il manque le texte de la question");
             facesContext.addMessage(null, message);
             return null;
         }
 
-        // Traite la question pour construire la réponse.
-        String roleSystemPourModification = null;
-        if (this.conversation.isEmpty()) { // Si la conversation n'a pas encore commencé
-            roleSystemPourModification = this.roleSysteme; // Pour Modificateur.modifier()
-            // Invalide la liste pour changer le rôle système
-            this.roleSystemeChangeable = false;
-        }
-        this.reponse += this.modificateur.modifier(this.question, roleSystemPourModification);
+        try {
+            String roleSystemPourModification = null;
+            if (this.conversation.isEmpty()) {
+                roleSystemPourModification = this.roleSysteme;
+                this.roleSystemeChangeable = false;
+            } // <--- IL MANQUAIT CETTE ACCOLADE ICI
 
-        // La conversation contient l'historique des questions-réponses depuis le début.
-        afficheConversation();
+            // 1. Appeler le modificateur et récupérer l'objet interaction
+            LlmInteraction interaction = this.modificateur.modifier(this.question, roleSystemPourModification);
+
+            // 2. Mettre à jour la réponse texte
+            this.reponse = interaction.reponseExtraite();
+
+            // 3. METTRE À JOUR LES TEXTAREAS DE DEBUG
+            this.texteRequeteJson = interaction.texteRequeteJson();
+            this.texteReponseJson = interaction.texteReponseJson();
+
+            afficheConversation();
+
+        } catch (RequeteException e) {
+            FacesMessage message = new FacesMessage(FacesMessage.SEVERITY_ERROR,
+                    "Erreur Gemini", e.getMessage());
+            facesContext.addMessage(null, message);
+            this.texteRequeteJson = e.getRequeteJson();
+        }
         return null;
     }
+
 
     /**
      * Pour afficher la conversation dans le textArea de la page JSF.
@@ -186,6 +203,35 @@ public String getQuestion() {
         return this.listeRolesSysteme;
     }
 
+    public void toggleDebug() {
+        this.debug = !this.debug;
+    }
 
+    public boolean isDebug() {
+        return debug;
+    }
 
+    public void setDebug(boolean debug) {
+        this.debug = debug;
+    }
+
+    public String getTexteRequeteJson() {
+        return texteRequeteJson;
+    }
+
+    public void setTexteRequeteJson(String texteRequeteJson) {
+        this.texteRequeteJson = texteRequeteJson;
+    }
+
+    public String getTexteReponseJson() {
+        return texteReponseJson;
+    }
+
+    public void setTexteReponseJson(String texteReponseJson) {
+        this.texteReponseJson = texteReponseJson;
+    }
+
+    public String nouveauChat() {
+        return "index.xhtml?faces-redirect=true";
+    }
 }

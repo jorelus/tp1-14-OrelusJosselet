@@ -7,7 +7,7 @@
 <h:head>
     <h:outputStylesheet name="css/mycsslayout.css"/>
     <h:outputScript name="js/script.js" target="head"/>
-    <title>Conversation</title>
+    <title>Conversation avec Gemini</title>
 </h:head>
 <h:body>
     <f:view>
@@ -38,28 +38,51 @@
             <h:panelGrid id="paneltotal" columns="2" columnClasses="topAligned,topAligned">
 
                 <h:panelGrid id="panelgauche" columns="1">
+
                     <h:panelGrid id="questionetreponse" columns="1">
                         <h:panelGroup>
                             <h:outputText value="Question :"/>
-                            <button onclick="copyToClipboard('question')">Copier question</button>
-                            <button onclick="toutEffacer()">Effacer question et réponse</button>
+                            <button type="button" onclick="copyToClipboard('form:question')">Copier question</button>
+                            <button type="button" onclick="toutEffacer()">Effacer question et réponse</button>
                         </h:panelGroup>
                         <h:inputTextarea id="question" value="#{bb.question}" title="Question"
                                          cols="50" rows="5"/>
+
                         <h:commandButton value="Envoyer la question" action="#{bb.envoyer}"/>
+
                         <h:panelGroup>
                             <h:outputText value="Réponse :"/>
-                            <button onclick="copyToClipboard('reponse')">Copier réponse</button>
+                            <button type="button" onclick="copyToClipboard('form:reponse')">Copier réponse</button>
                         </h:panelGroup>
                         <h:inputTextarea id="reponse" value="#{bb.reponse}" title="Réponse"
                                          cols="50" rows="15"/>
+
+                        <h:commandButton id="debugbutton" value="#{bb.debug ? 'Désactiver Mode Debug' : 'Activer Mode Debug'}"
+                                         action="#{bb.toggleDebug()}" immediate="true" />
+                    </h:panelGrid>
+
+                    <h:panelGrid id="paneldebug" columns="1" rendered="#{bb.debug}">
+                        <h:panelGroup>
+                            <h:outputText value="JSON envoyé dans la requête :"/>
+                            <button type="button" onclick="copyToClipboard('form:jsonrequete')">Copier requête JSON</button>
+                        </h:panelGroup>
+                        <h:inputTextarea id="jsonrequete" value="#{bb.texteRequeteJson}" title="Requête JSON"
+                                         cols="50" rows="15" readonly="true"/>
+
+                        <h:panelGroup>
+                            <h:outputText value="JSON retourné dans la réponse :"/>
+                            <button type="button" onclick="copyToClipboard('form:jsonreponse')">Copier réponse JSON</button>
+                        </h:panelGroup>
+                        <h:inputTextarea id="jsonreponse" value="#{bb.texteReponseJson}" title="Réponse JSON"
+                                         cols="50" rows="15" readonly="true"/>
                     </h:panelGrid>
 
                 </h:panelGrid>
+
                 <h:panelGrid id="paneldroit" columns="1" style="vertical-align: top;">
                     <h:panelGroup>
-                        <h:outputText value="Conversation :"/>
-                        <button onclick="copyToClipboard('conversation')">Copier conversation</button>
+                        <h:outputText value="Conversation entière :"/>
+                        <button type="button" onclick="copyToClipboard('form:conversation')">Copier conversation</button>
                     </h:panelGroup>
                     <h:inputTextarea id="conversation" rows="30" cols="50" readonly="true"
                                      value="#{bb.conversation}" title="Conversation entière"/>

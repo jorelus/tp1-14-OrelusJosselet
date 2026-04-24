@@ -1,4 +1,5 @@
 package mbds.haiti.tp014orelusjosselet;
 
-public class LlmInteraction {
-}
+public record LlmInteraction(String texteRequeteJson,
+                             String texteReponseJson,
+                             String reponseExtraite) { }

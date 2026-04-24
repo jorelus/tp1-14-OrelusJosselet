@@ -1,6 +1,7 @@
 package mbds.haiti.tp014orelusjosselet;
 
 import jakarta.enterprise.context.Dependent;
+import jakarta.inject.Inject;
 
 import java.io.Serializable;
 import java.util.Locale;
@@ -13,21 +14,25 @@ import java.util.Locale;
 @Dependent // Portée CDI pour rendre la classe injectable par CDI dans les autres classes.
 // Portée Dependent : l'instance sera supprimée quand la classe qui l'a injectée sera supprimée.
 public class Modificateur implements Serializable { // Car CDI peut mettre l'instance en mémoire secondaire.
+
+    @Inject
+    private JsonAdapterPourGemini jsonAdapter;
+
     /**
-     * Modificateur de question.
-     * @param question La question à modifier.
-     * @param roleSysteme Le rôle système à utiliser pour la modification de la question.
-     * @return La question modifiée : le rôle système en majuscule au début de la question, s'il n'est pas null,
-     * suivi d'un saut de ligne,
-     * puis la question en minuscule, le tout entouré de "||".
+     * Envoie la question à l'IA et récupère l'interaction complète (JSON + Texte).
+     *
+     * @param question la question de l'utilisateur.
+     * @param roleSysteme le rôle de l'IA (transmis lors de la première requête).
+     * @return un objet LlmInteraction contenant les JSON et la réponse texte.
+     * @throws RequeteException si l'appel à l'API échoue.
      */
-    public String modifier(String question, String roleSysteme) {
-        String resultat = "||";
+
+    public LlmInteraction modifier(String question, String roleSysteme) throws RequeteException {
         if (roleSysteme != null) {
-            // Ajouter le rôle système en majuscule au début du résultat, suivi d'un saut de ligne.
-            resultat += roleSysteme.toUpperCase(Locale.FRENCH) + "\n";
+            jsonAdapter.setSystemRole(roleSysteme);
         }
-        resultat += question.toLowerCase(Locale.FRENCH) + "||";
-        return resultat;
+        // Appelle Gemini via l'adaptateur
+        return jsonAdapter.envoyerRequete(question);
     }
+
 }
